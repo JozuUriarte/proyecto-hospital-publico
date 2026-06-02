@@ -115,21 +115,51 @@ function Emergencias() {
                       <th>C.I.</th>
                       <th>Motivo</th>
                       <th>Ingreso</th>
+                      <th>Acción</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  {/* REEMPLAZA TODO TU BLOQUE <tbody> POR ESTE EXACTO: */}
+                    <tbody>
                     {casosEmergencia.map(c => (
-                      <tr key={c.id_emergencia} className={c.triage === 'ROJO' ? 'table-danger' : ''}>
+                        <tr key={c.id_emergencia} className={c.triage === 'ROJO' ? 'table-danger' : ''}>
                         <td className="text-center" style={{ width: '110px' }}>
-                          <span className={`badge px-2 py-2 w-100 rounded-1 ${obtenerStyle(c.triage)}`}>{c.triage}</span>
+                            <span className={`badge px-2 py-2 w-100 rounded-1 ${obtenerStyle(c.triage)}`}>{c.triage}</span>
                         </td>
                         <td><span className="fw-bold">{c.paciente}</span></td>
                         <td className="text-muted font-monospace">{c.ci}</td>
                         <td>{c.motivo_ingreso}</td>
                         <td className="font-monospace small">{new Date(c.fecha_ingreso).toLocaleTimeString()}</td>
-                      </tr>
+                        
+                        {/* 📥 AQUÍ ESTÁ EL BOTÓN DE ALTA CONECTADO AL ENDPOINT DE NODE */}
+                        <td>
+                            <button 
+                            type="button"
+                            onClick={async () => {
+                                if(confirm(`¿Confirmar el Alta Médica para el paciente: ${c.paciente}?`)) {
+                                try {
+                                    const res = await fetch(`http://localhost:5000/api/emergencias/atender/${c.id_emergencia}`, { 
+                                    method: 'PUT' 
+                                    });
+                                    if(res.ok) {
+                                    alert("🚑 Paciente dado de alta y liberado del Box de Urgencias.");
+                                    cargarPizarraUrgencias(); // Refresca el monitor en tiempo real
+                                    } else {
+                                    alert("No se pudo procesar el alta en el servidor.");
+                                    }
+                                } catch (error) {
+                                    alert("Error de comunicación con el backend.");
+                                }
+                                }
+                            }}
+                            className="btn btn-outline-danger btn-sm py-0 fw-bold"
+                            >
+                            ✅ Dar de Alta
+                            </button>
+                        </td>
+
+                        </tr>
                     ))}
-                  </tbody>
+                    </tbody>
                 </table>
               </div>
             </div>
