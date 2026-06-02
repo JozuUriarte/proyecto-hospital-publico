@@ -1,0 +1,36 @@
+-- Vista de Monitoreo de Fichas y Citas por Médico y Consultorio
+CREATE OR REPLACE VIEW vista_agenda_diaria AS
+SELECT 
+    c.id_cita,
+    c.nro_ficha,
+    c.fecha,
+    c.hora_reserva,
+    c.estado AS estado_cita,
+    p.id_paciente,
+    p.ci AS ci_paciente,
+    p.nombre || ' ' || p.apellido AS nombre_paciente,
+    m.nombre || ' ' || m.apellido AS nombre_medico,
+    esp.nombre_especialidad,
+    con.numero_sala
+FROM citas_medicas c
+JOIN pacientes p ON c.id_paciente = p.id_paciente
+JOIN turnos_medicos t ON c.id_turno = t.id_turno
+JOIN medicos m ON t.id_medico = m.id_medico
+JOIN especialidades esp ON m.id_especialidad = esp.id_especialidad
+JOIN consultorios con ON t.id_consultorio = con.id_consultorio;
+
+-- Vista para el Módulo de Farmacia: Alertas de Stock Bajo (Semáforo de control)
+CREATE OR REPLACE VIEW vista_alertas_medicamentos AS
+SELECT 
+    id_medicamento,
+    nombre_comercial,
+    componente,
+    stock_actual,
+    stock_minimo,
+    fecha_vencimiento,
+    CASE 
+        WHEN stock_actual = 0 THEN 'CRÍTICO: SIN STOCK'
+        WHEN stock_actual <= stock_minimo THEN 'ADVERTENCIA: STOCK BAJO'
+        ELSE 'STOCK CORRECTO'
+    END AS estado_inventario
+FROM medicamentos;
