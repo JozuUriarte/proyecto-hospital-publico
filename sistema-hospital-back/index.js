@@ -6,7 +6,7 @@ const app = express();
 const PORT = 5000;
 
 // Configuración de Middlewares
-app.use(cors()); // Permite que React (puerto 5173) haga peticiones sin bloqueos
+app.use(cors()); 
 app.use(express.json());
 
 // CONFIGURACIÓN DE CONEXIÓN A POSTGRESQL
@@ -105,22 +105,23 @@ app.get('/api/pacientes/lista', async (req, res) => {
   }
 });
 
-// ===========================================================================
-// ENDPOINT NUEVO: Lista COMPLETA de pacientes para el módulo RF-01
-// Incluye todos los campos que muestra la tabla de RegistroPacientes
-// ===========================================================================
 app.get('/api/pacientes/lista-completa', async (req, res) => {
   try {
     const resultado = await pool.query(`
-      SELECT p.id_paciente, p.nombre, p.apellido, p.ci,
-             p.fecha_nacimiento, p.telefono, p.direccion,
-             hc.codigo_asegurado
-      FROM pacientes p
-      LEFT JOIN historiales_clinicos hc ON p.id_paciente = hc.id_paciente
-      ORDER BY p.apellido ASC, p.nombre ASC
+      SELECT id_paciente, 
+             nombre, 
+             apellido, 
+             ci,
+             fecha_nacimiento, 
+             telefono, 
+             direccion,
+             codigo_asegurado
+      FROM pacientes
+      ORDER BY apellido ASC, nombre ASC
     `);
     res.status(200).json(resultado.rows);
   } catch (error) {
+    console.error("Error al obtener la lista de pacientes:", error.message);
     res.status(500).json({ STATUS: 'ERROR', MESSAGE: error.message });
   }
 });
@@ -483,7 +484,195 @@ app.get('/api/consultas/historial-medico/:username', async (req, res) => {
     res.status(500).json({ STATUS: 'ERROR', MESSAGE: error.message });
   }
 });
-
+// ===========================================================================
+// NUEVOS ENDPOINTS PARA AGREGAR AL index.js EXISTENTE
+// Pégalos antes de la línea: app.listen(PORT, () => { ... })
+// ===========================================================================
+ 
+ 
+// ═══════════════════════════════════════════════════════════════════════════
+// MÓDULO ENFERMERÍA — 3 endpoints
+// ═══════════════════════════════════════════════════════════════════════════
+ 
+// ── RF-ENF-01: Cola de citas del día (vista_cola_enfermeria) ────────────
+// El enfermero ve qué pacientes están pendientes y si ya tienen signos vitales
+app.get('/api/enfermeria/cola', async (req, res) => {
+  try {
+    const resultado = await pool.query('SELECT * FROM vista_cola_enfermeria');
+    res.status(200).json(resultado.rows);
+  } catch (error) {
+    res.status(500).json({ STATUS: 'ERROR', MESSAGE: error.message });
+  }
+});
+ 
+// ── RF-ENF-02: Registrar signos vitales de una cita ────────────────────
+// Si la cita ya tiene signos, Postgres lanza el error UNIQUE y se captura
+app.post('/api/enfermeria/signos', async (req, res) => {
+  const {
+    id_cita, id_enfermero,
+    presion_arterial, temperatura, frecuencia_cardiaca,
+    saturacion_oxigeno, peso_kg, talla_cm, observacion
+  } = req.body;
+ 
+  if (!id_cita || !id_enfermero) {
+    return res.status(400).json({ STATUS: 'ERROR', MESSAGE: 'id_cita e id_enfermero son obligatorios.' });
+  }
+ 
+  try {
+    await pool.query(
+      `INSERT INTO signos_vitales 
+         (id_cita, id_enfermero, presion_arterial, temperatura,
+          frecuencia_cardiaca, saturacion_oxigeno, peso_kg, talla_cm, observacion)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+      [id_cita, id_enfermero, presion_arterial, temperatura,
+       frecuencia_cardiaca, saturacion_oxigeno, peso_kg, talla_cm, observacion || null]
+    );
+    res.status(201).json({
+      STATUS: 'SUCCESS',
+      MESSAGE: `Signos vitales registrados correctamente para la cita #${id_cita}.`
+    });
+  } catch (error) {
+    // Captura duplicado (unique constraint en id_cita)
+    if (error.code === '23505') {
+      return res.status(400).json({
+        STATUS: 'ERROR',
+        MESSAGE: 'Esta cita ya tiene signos vitales registrados.'
+      });
+    }
+    res.status(500).json({ STATUS: 'ERROR', MESSAGE: error.message });
+  }
+});
+ 
+// ── RF-ENF-03: Registrar procedimiento de enfermería ───────────────────
+// Basado en una consulta médica ya registrada
+app.post('/api/enfermeria/procedimientos', async (req, res) => {
+  const { id_consulta, id_enfermero, tipo_procedimiento, descripcion } = req.body;
+ 
+  if (!id_consulta || !id_enfermero || !tipo_procedimiento || !descripcion) {
+    return res.status(400).json({ STATUS: 'ERROR', MESSAGE: 'Todos los campos son obligatorios.' });
+  }
+ 
+  try {
+    await pool.query(
+      `INSERT INTO procedimientos_enfermeria 
+         (id_consulta, id_enfermero, tipo_procedimiento, descripcion)
+       VALUES ($1, $2, $3, $4)`,
+      [id_consulta, id_enfermero, tipo_procedimiento, descripcion]
+    );
+    res.status(201).json({
+      STATUS: 'SUCCESS',
+      MESSAGE: `Procedimiento "${tipo_procedimiento}" registrado en la consulta #${id_consulta}.`
+    });
+  } catch (error) {
+    res.status(500).json({ STATUS: 'ERROR', MESSAGE: error.message });
+  }
+});
+ 
+// ── RF-ENF-04: Obtener signos vitales de una cita (para que el médico los lea) ──
+app.get('/api/enfermeria/signos/:id_cita', async (req, res) => {
+  const { id_cita } = req.params;
+  try {
+    const resultado = await pool.query(
+      `SELECT sv.*, e.nombre || ' ' || e.apellido AS enfermero
+       FROM signos_vitales sv
+       JOIN enfermeros e ON sv.id_enfermero = e.id_enfermero
+       WHERE sv.id_cita = $1`,
+      [id_cita]
+    );
+    if (resultado.rows.length === 0) {
+      return res.status(404).json({ STATUS: 'NOT_FOUND', MESSAGE: 'Sin signos vitales registrados para esta cita.' });
+    }
+    res.status(200).json(resultado.rows[0]);
+  } catch (error) {
+    res.status(500).json({ STATUS: 'ERROR', MESSAGE: error.message });
+  }
+});
+ 
+ 
+// ═══════════════════════════════════════════════════════════════════════════
+// CRUD COMPLETO DE FARMACIA — Gestión de stock de medicamentos
+// ═══════════════════════════════════════════════════════════════════════════
+ 
+// ── FARMACIA CRUD-1: Listar todos los medicamentos (ya existe como /alertas,
+//    este devuelve datos crudos para el formulario de edición) ────────────
+app.get('/api/medicamentos/lista', async (req, res) => {
+  try {
+    const resultado = await pool.query(
+      `SELECT id_medicamento, nombre_comercial, componente,
+              stock_actual, stock_minimo,
+              TO_CHAR(fecha_vencimiento, 'YYYY-MM-DD') AS fecha_vencimiento
+       FROM medicamentos
+       ORDER BY nombre_comercial ASC`
+    );
+    res.status(200).json(resultado.rows);
+  } catch (error) {
+    res.status(500).json({ STATUS: 'ERROR', MESSAGE: error.message });
+  }
+});
+ 
+// ── FARMACIA CRUD-2: Crear nuevo medicamento ───────────────────────────
+// (Ya existía como POST /api/medicamentos — no lo dupliques)
+ 
+// ── FARMACIA CRUD-3: Actualizar medicamento completo (nombre, stock, vencimiento)
+//    El existente solo actualiza stock_actual; este actualiza todos los campos
+app.put('/api/medicamentos/editar/:id', async (req, res) => {
+  const { id } = req.params;
+  const { nombre_comercial, componente, stock_actual, stock_minimo, fecha_vencimiento } = req.body;
+  try {
+    const resultado = await pool.query(
+      `UPDATE medicamentos
+       SET nombre_comercial = $1,
+           componente       = $2,
+           stock_actual     = $3,
+           stock_minimo     = $4,
+           fecha_vencimiento = $5
+       WHERE id_medicamento = $6
+       RETURNING *`,
+      [nombre_comercial, componente, stock_actual, stock_minimo, fecha_vencimiento, id]
+    );
+    if (resultado.rows.length === 0) {
+      return res.status(404).json({ STATUS: 'ERROR', MESSAGE: 'Medicamento no encontrado.' });
+    }
+    res.status(200).json({
+      STATUS: 'SUCCESS',
+      MESSAGE: `Medicamento "${nombre_comercial}" actualizado correctamente.`,
+      data: resultado.rows[0]
+    });
+  } catch (error) {
+    res.status(400).json({ STATUS: 'ERROR', MESSAGE: error.message });
+  }
+});
+ 
+// ── FARMACIA CRUD-4: Reponer / aumentar stock (endpoint específico de reposición)
+//    Suma cantidad al stock actual en lugar de reemplazarlo
+app.patch('/api/medicamentos/reponer/:id', async (req, res) => {
+  const { id } = req.params;
+  const { cantidad_reponer } = req.body;
+ 
+  if (!cantidad_reponer || cantidad_reponer <= 0) {
+    return res.status(400).json({ STATUS: 'ERROR', MESSAGE: 'La cantidad a reponer debe ser mayor a 0.' });
+  }
+ 
+  try {
+    const resultado = await pool.query(
+      `UPDATE medicamentos
+       SET stock_actual = stock_actual + $1
+       WHERE id_medicamento = $2
+       RETURNING nombre_comercial, stock_actual`,
+      [cantidad_reponer, id]
+    );
+    if (resultado.rows.length === 0) {
+      return res.status(404).json({ STATUS: 'ERROR', MESSAGE: 'Medicamento no encontrado.' });
+    }
+    const { nombre_comercial, stock_actual } = resultado.rows[0];
+    res.status(200).json({
+      STATUS: 'SUCCESS',
+      MESSAGE: `✅ Reposición completada. "${nombre_comercial}" ahora tiene ${stock_actual} unidades en stock.`
+    });
+  } catch (error) {
+    res.status(500).json({ STATUS: 'ERROR', MESSAGE: error.message });
+  }
+});
 // Levantar Servidor Único
 app.listen(PORT, () => {
   console.log(`🚀 Servidor backend en Node.js corriendo en http://localhost:${PORT}`);

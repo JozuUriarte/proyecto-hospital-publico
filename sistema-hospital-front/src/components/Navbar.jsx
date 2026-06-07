@@ -5,7 +5,7 @@ function Navbar({ usuario, rol, alCerrarSesion }) {
     <nav className="navbar navbar-expand-lg navbar-dark bg-dark border-bottom border-secondary shadow-sm py-3">
       <div className="container-fluid px-4">
         <span className="navbar-brand d-flex align-items-center fw-bold text-uppercase tracking-wider">
-          <span className="me-2 fs-4">🏥</span> db_hospital_publico
+          <span className="me-2 fs-4">🏥</span> Hospital Publico
         </span>
         <div className="d-flex align-items-center">
           <span className="text-light me-3 border-end pe-3 border-secondary">

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-
+import CrudMedicamentos from './CrudMedicamentos';
 function Farmacia() {
   // Estados para las listas reales de la Base de Datos
   const [medicamentos, setMedicamentos] = useState([]);
@@ -68,11 +68,11 @@ function Farmacia() {
       const resultado = await res.json();
 
       if (res.ok) {
-        alert(`🎉 ¡INVENTARIO ACTUALIZADO EN POSTGRES!\n\n${resultado.MESSAGE}`);
+        alert(`🎉 ¡INVENTARIO ACTUALIZADO !\n\n${resultado.MESSAGE}`);
         sincronizarFarmacia(); // Refrescamos todo
         setIdConsulta(''); setIdMedicamentoSel(''); setCantidadAEntregar('');
       } else {
-        alert(`❌ EXCEPCIÓN CONTROLADA (ROLLBACK):\n\n${resultado.MESSAGE}`);
+        alert(`❌ EXCEPCIÓN CONTROLADA :\n\n${resultado.MESSAGE}`);
       }
     } catch (error) {
       alert("Error crítico de comunicación con el servidor Express.");
@@ -88,7 +88,7 @@ function Farmacia() {
   return (
     <div className="card border border-light-subtle shadow-sm mb-5">
       <div className="card-header bg-secondary text-white py-3">
-        <h4 className="mb-0 fw-semibold">💊 Módulo de Farmacia Conectado a Postgres (RF-06)</h4>
+        <h4 className="mb-0 fw-semibold">💊 Farmacia </h4>
       </div>
       <div className="card-body p-4 bg-body-tertiary">
 
@@ -141,7 +141,7 @@ function Farmacia() {
           {/* COLUMNA IZQUIERDA: SEMÁFORO DESDE VISTA SQL */}
           <div className="col-lg-7">
             <div className="card p-4 border-0 shadow-sm h-100 bg-white">
-              <h5 className="text-secondary border-bottom pb-2 mb-3 fw-bold">📦 Control de Medicamentos (`vista_alertas_medicamentos`)</h5>
+              <h5 className="text-secondary border-bottom pb-2 mb-3 fw-bold">📦 Control de Medicamentos </h5>
               <div className="table-responsive">
                 <table className="table table-hover table-striped align-middle small mb-0">
                   <thead className="table-dark">
@@ -249,6 +249,7 @@ function Farmacia() {
         </div>
 
       </div>
+      <CrudMedicamentos />
     </div>
   );
 }

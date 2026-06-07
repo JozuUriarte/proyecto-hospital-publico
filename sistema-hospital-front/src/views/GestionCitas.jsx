@@ -80,13 +80,13 @@ function GestionCitas() {
   return (
     <div className="card border border-light-subtle shadow-sm mb-5">
       <div className="card-header bg-success text-white py-3">
-        <h4 className="mb-0 fw-semibold">📅 Agenda de Citas Conectada a la Base de Datos (RF-03)</h4>
+        <h4 className="mb-0 fw-semibold">📅 Agenda de Citas </h4>
       </div>
       <div className="card-body p-4 bg-body-tertiary">
 
         {/* FORMULARIO */}
         <div className="card p-4 border-0 shadow-sm mb-4 bg-white">
-          <h5 className="text-secondary border-bottom pb-2 mb-3 fw-bold">Asignar Ficha con Lógica de Negocio Niva</h5>
+          <h5 className="text-secondary border-bottom pb-2 mb-3 fw-bold">Asignar Ficha </h5>
           <form onSubmit={manejarReservaReal} className="row g-3">
             
             <div className="col-md-4">
@@ -120,7 +120,7 @@ function GestionCitas() {
 
             <div className="col-12 text-end mt-4">
               <button type="submit" className="btn btn-success fw-bold px-4 shadow-sm">
-                🎟️ Ejecutar Función y Generar Ficha
+                🎟️ Agendar
               </button>
             </div>
           </form>
@@ -128,7 +128,7 @@ function GestionCitas() {
 
         {/* TABLA DE MONITOREO EN VIVO */}
         <div className="card p-4 border-0 shadow-sm bg-white">
-          <h5 className="text-secondary border-bottom pb-2 mb-3 fw-bold">Tablero de Control Activo (`vista_agenda_diaria`)</h5>
+          <h5 className="text-secondary border-bottom pb-2 mb-3 fw-bold">Tablero de Control Activo </h5>
           <div className="table-responsive">
             <table className="table table-hover table-striped align-middle small mb-0">
               <thead className="table-dark">

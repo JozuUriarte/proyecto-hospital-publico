@@ -130,7 +130,7 @@ function ConsultaMedica({ usuario, rol }) {
       {/* ── Encabezado ── */}
       <div className="card-header bg-info py-3 d-flex justify-content-between align-items-center">
         <h4 className="mb-0 fw-semibold text-dark">
-          📁 Módulo de Consulta Médica (RF-05)
+          📁Consulta Médica 
         </h4>
         <span className="badge bg-dark px-3 py-2 fs-6">
           {rol === 'ADMINISTRADOR' ? '👑 Vista Global · Admin' : `🩺 Dr./Dra. ${usuario}`}
@@ -262,7 +262,7 @@ function ConsultaMedica({ usuario, rol }) {
             {cargandoHistorial ? (
               <div className="text-center py-4 text-muted">
                 <div className="spinner-border spinner-border-sm me-2" role="status"></div>
-                Cargando historial desde Postgres...
+                Cargando historial ...
               </div>
             ) : (
               <table className="table table-hover table-striped align-middle small mb-0">

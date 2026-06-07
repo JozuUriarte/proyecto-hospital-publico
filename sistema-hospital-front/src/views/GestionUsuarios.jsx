@@ -112,7 +112,7 @@ function GestionUsuarios() {
 
             <div className="col-12 mt-4 text-end border-top pt-3">
               <button type="submit" className="btn btn-dark fw-bold px-4 shadow-sm">
-                ⚡ Registrar en db_hospital_publico
+                ⚡ Registrar en Hospital
               </button>
             </div>
           </form>

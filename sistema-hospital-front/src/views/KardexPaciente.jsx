@@ -42,7 +42,7 @@ function KardexPaciente() {
         <div className="card p-4 border-0 shadow-sm bg-white">
           <h5 className="text-secondary border-bottom pb-2 mb-3 fw-bold">⏳ Evolución Cronológica de Atenciones</h5>
           {historiaClinica.length === 0 ? (
-            <p className="text-muted small mb-0">Introduce un documento de identidad para jalar la ficha clínica única desde Postgres.</p>
+            <p className="text-muted small mb-0">Introduce un documento de identidad para jalar la ficha clínica única .</p>
           ) : (
             <div className="position-relative ps-3 border-start border-2 border-primary-subtle">
               {historiaClinica.map((h, i) => (

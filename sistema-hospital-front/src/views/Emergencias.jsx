@@ -65,7 +65,7 @@ function Emergencias() {
   return (
     <div className="card border border-light-subtle shadow-sm mb-5">
       <div className="card-header bg-danger text-white py-3">
-        <h4 className="mb-0 fw-semibold">🚨 Módulo de Urgencias Médicas y Triage Crítico Real (RF-07)</h4>
+        <h4 className="mb-0 fw-semibold">🚨 Urgencias Médicas y Triage Crítico Real </h4>
       </div>
       <div className="card-body p-4 bg-body-tertiary">
         <div className="row g-4">
@@ -105,7 +105,7 @@ function Emergencias() {
           </div>
           <div className="col-lg-7">
             <div className="card p-4 border-0 shadow-sm h-100 bg-white">
-              <h5 className="text-secondary border-bottom pb-2 mb-3 fw-bold">📺 Monitor Activo de Boxes (Orden de Prioridad SQL)</h5>
+              <h5 className="text-secondary border-bottom pb-2 mb-3 fw-bold">📺 Monitor Activo </h5>
               <div className="table-responsive">
                 <table className="table table-hover align-middle small mb-0">
                   <thead className="table-dark">

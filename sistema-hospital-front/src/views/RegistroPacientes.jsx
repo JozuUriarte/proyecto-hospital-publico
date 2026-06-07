@@ -119,7 +119,7 @@ function RegistroPacientes() {
   return (
     <div className="card border border-light-subtle shadow-sm mb-5">
       <div className="card-header bg-dark text-white py-3">
-        <h4 className="mb-0 fw-semibold">👤 Módulo de Admisión y Registro de Pacientes (RF-01)</h4>
+        <h4 className="mb-0 fw-semibold">👤 Admisión y Registro de Pacientes</h4>
       </div>
       <div className="card-body p-4 bg-body-tertiary">
 
@@ -223,7 +223,7 @@ function RegistroPacientes() {
         <div className="card p-4 border-0 shadow-sm bg-white">
           <div className="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
             <h5 className="text-secondary fw-bold mb-0">
-              Búsqueda Rápida de Historiales (RF-10)
+              Búsqueda Rápida de Historiales 
             </h5>
             <div style={{ maxWidth: '300px', width: '100%' }}>
               <input
@@ -240,7 +240,7 @@ function RegistroPacientes() {
             {cargando ? (
               <div className="text-center py-4 text-muted">
                 <div className="spinner-border spinner-border-sm me-2" role="status"></div>
-                Cargando pacientes desde Postgres...
+                Cargando pacientes ...
               </div>
             ) : (
               <table className="table table-hover table-striped align-middle small mb-0">
