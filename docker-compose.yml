@@ -1,0 +1,32 @@
+version: '3.8'
+services:
+  db:
+    image: postgres:15
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 12345
+      POSTGRES_DB: db_hospital_publico
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./init-scripts:/docker-entrypoint-initdb.d
+
+  backend:
+    build: ./sistema-hospital-back
+    ports:
+      - "5000:5000"
+    depends_on:
+      - db
+    environment:
+      DB_HOST: db   # ¡IMPORTANTE! Debe ser 'db', no 'localhost'
+      DB_USER: postgres
+      DB_PASSWORD: 12345
+      DB_NAME: db_hospital_publico
+
+  frontend:
+    build: ./sistema-hospital-front
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend

@@ -45,10 +45,10 @@ const verificarToken = (req, res, next) => {
 // CONEXIÓN A POSTGRESQL
 // ===========================================================================
 const pool = new Pool({
-  user: 'postgres',
-  host: 'localhost',
-  database: 'db_hospital_publico',
-  password: '12345',
+  user: process.env.DB_USER || 'postgres',
+  host: process.env.DB_HOST || 'localhost',
+  database: process.env.DB_NAME || 'db_hospital_publico',
+  password: process.env.DB_PASSWORD || '12345',
   port: 5432,
 });
 

@@ -1,36 +1,365 @@
--- Vista de Monitoreo de Fichas y Citas por Médico y Consultorio
-CREATE OR REPLACE VIEW vista_agenda_diaria AS
-SELECT 
-    c.id_cita,
-    c.nro_ficha,
-    c.fecha,
-    c.hora_reserva,
-    c.estado AS estado_cita,
-    p.id_paciente,
-    p.ci AS ci_paciente,
-    p.nombre || ' ' || p.apellido AS nombre_paciente,
-    m.nombre || ' ' || m.apellido AS nombre_medico,
-    esp.nombre_especialidad,
-    con.numero_sala
-FROM citas_medicas c
-JOIN pacientes p ON c.id_paciente = p.id_paciente
-JOIN turnos_medicos t ON c.id_turno = t.id_turno
-JOIN medicos m ON t.id_medico = m.id_medico
-JOIN especialidades esp ON m.id_especialidad = esp.id_especialidad
-JOIN consultorios con ON t.id_consultorio = con.id_consultorio;
+-- ===========================================================================
+-- 🏥 SISTEMA HOSPITALARIO PÚBLICO - SCRIPT MAESTRO DE BASE DE DATOS
+-- Autor: José Carlos
+-- Descripción: Archivo consolidado de estructura (DDL), vistas, seguridad 
+--              y datos iniciales (DML) para el funcionamiento del sistema.
+-- ===========================================================================
 
--- Vista para el Módulo de Farmacia: Alertas de Stock Bajo (Semáforo de control)
-CREATE OR REPLACE VIEW vista_alertas_medicamentos AS
-SELECT 
-    id_medicamento,
-    nombre_comercial,
-    componente,
-    stock_actual,
-    stock_minimo,
-    fecha_vencimiento,
-    CASE 
-        WHEN stock_actual = 0 THEN 'CRÍTICO: SIN STOCK'
-        WHEN stock_actual <= stock_minimo THEN 'ADVERTENCIA: STOCK BAJO'
-        ELSE 'STOCK CORRECTO'
-    END AS estado_inventario
-FROM medicamentos;
+
+-- ---------------------------------------------------------------------------
+-- PARTE 1: ESTRUCTURA DE LA BASE DE DATOS (DDL)
+-- ---------------------------------------------------------------------------
+
+-- [MÓDULO 1: SEGURIDAD Y ACCESOS]
+-- Controla quién entra al sistema y qué privilegios tiene.
+CREATE TABLE roles (
+    id_rol SERIAL PRIMARY KEY,
+    nombre_rol VARCHAR(50) NOT NULL UNIQUE,
+    descripcion VARCHAR(255)
+);
+
+CREATE TABLE usuarios (
+    id_usuario SERIAL PRIMARY KEY,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    id_rol INT NOT NULL,
+    estado VARCHAR(15) DEFAULT 'ACTIVO',
+    CONSTRAINT fk_usuario_rol FOREIGN KEY (id_rol) REFERENCES roles(id_rol) ON DELETE RESTRICT
+);
+
+-- [MÓDULO 2: INFRAESTRUCTURA Y PERSONAL]
+-- Catálogo de especialidades, salas y el personal de salud y administrativo.
+CREATE TABLE especialidades (
+    id_especialidad SERIAL PRIMARY KEY,
+    nombre_especialidad VARCHAR(50) NOT NULL UNIQUE,
+    descripcion TEXT
+);
+
+CREATE TABLE consultorios (
+    id_consultorio SERIAL PRIMARY KEY,
+    numero_sala VARCHAR(10) NOT NULL UNIQUE,
+    bloque_piso VARCHAR(50) NOT NULL,
+    tipo_sala VARCHAR(50) DEFAULT 'CONSULTA EXTERNA'
+);
+
+CREATE TABLE medicos (
+    id_medico SERIAL PRIMARY KEY,
+    id_usuario INT NOT NULL,
+    ci VARCHAR(20) NOT NULL UNIQUE,
+    nombre VARCHAR(50) NOT NULL,
+    apellido VARCHAR(50) NOT NULL,
+    id_especialidad INT NOT NULL,
+    telefono VARCHAR(20),
+    correo VARCHAR(100),
+    CONSTRAINT fk_medico_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario) ON DELETE CASCADE,
+    CONSTRAINT fk_medico_especialidad FOREIGN KEY (id_especialidad) REFERENCES especialidades(id_especialidad) ON DELETE RESTRICT
+);
+
+CREATE TABLE farmaceuticos (
+    id_farmaceutico SERIAL PRIMARY KEY,
+    id_usuario INT NOT NULL,
+    ci VARCHAR(20) NOT NULL UNIQUE,
+    nombre VARCHAR(50) NOT NULL,
+    apellido VARCHAR(50) NOT NULL,
+    telefono VARCHAR(20),
+    CONSTRAINT fk_farmaceutico_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario) ON DELETE CASCADE
+);
+
+CREATE TABLE personal_administrativo (
+    id_personal SERIAL PRIMARY KEY,
+    id_usuario INT NOT NULL,
+    ci VARCHAR(20) NOT NULL UNIQUE,
+    nombre VARCHAR(50) NOT NULL,
+    apellido VARCHAR(50) NOT NULL,
+    cargo VARCHAR(50) NOT NULL, -- 'RECEPCIONISTA' o 'PERSONAL_EMERGENCIA'
+    CONSTRAINT fk_admin_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario) ON DELETE CASCADE
+);
+
+-- (NUEVO) Personal de Enfermería para control de signos vitales
+CREATE TABLE enfermeros (
+    id_enfermero   SERIAL PRIMARY KEY,
+    id_usuario     INT NOT NULL,
+    ci             VARCHAR(20) NOT NULL UNIQUE,
+    nombre         VARCHAR(50) NOT NULL,
+    apellido       VARCHAR(50) NOT NULL,
+    telefono       VARCHAR(20),
+    turno_habitual VARCHAR(10) DEFAULT 'MAÑANA', -- MAÑANA / TARDE / NOCHE
+    CONSTRAINT fk_enfermero_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario) ON DELETE CASCADE
+);
+
+-- [MÓDULO 3: GESTIÓN DE TURNOS Y HORARIOS]
+-- Asignación de días y horas laborables para los médicos en sus consultorios.
+CREATE TABLE turnos_medicos (
+    id_turno SERIAL PRIMARY KEY,
+    id_medico INT NOT NULL,
+    id_consultorio INT NOT NULL,
+    dia_semana VARCHAR(15) NOT NULL,
+    hora_entrada TIME NOT NULL,
+    hora_salida TIME NOT NULL,
+    CONSTRAINT fk_turno_medico FOREIGN KEY (id_medico) REFERENCES medicos(id_medico) ON DELETE CASCADE,
+    CONSTRAINT fk_turno_consultorio FOREIGN KEY (id_consultorio) REFERENCES consultorios(id_consultorio) ON DELETE RESTRICT
+);
+
+-- [MÓDULO 4: PACIENTES E HISTORIALES CLÍNICOS]
+-- Registro maestro de la población asegurada y su contenedor médico.
+CREATE TABLE pacientes (
+    id_paciente SERIAL PRIMARY KEY,
+    id_usuario INT NULL,
+    nombre VARCHAR(50) NOT NULL,
+    apellido VARCHAR(50) NOT NULL,
+    ci VARCHAR(20) NOT NULL UNIQUE,
+    fecha_nacimiento DATE NOT NULL,
+    telefono VARCHAR(20),
+    direccion VARCHAR(150),
+    codigo_asegurado VARCHAR(30) UNIQUE,
+    CONSTRAINT fk_paciente_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario) ON DELETE SET NULL
+);
+
+CREATE TABLE historiales_clinicos (
+    id_historial SERIAL PRIMARY KEY,
+    id_paciente INT NOT NULL UNIQUE,
+    fecha_creacion DATE DEFAULT CURRENT_DATE,
+    CONSTRAINT fk_historial_paciente FOREIGN KEY (id_paciente) REFERENCES pacientes(id_paciente) ON DELETE RESTRICT
+);
+
+-- [MÓDULO 5: ATENCIÓN MÉDICA Y CONSULTAS]
+-- Ciclo de vida de una atención: Desde la reserva de ficha hasta el diagnóstico.
+CREATE TABLE citas_medicas (
+    id_cita SERIAL PRIMARY KEY,
+    id_paciente INT NOT NULL,
+    id_turno INT NOT NULL,
+    fecha DATE NOT NULL,
+    hora_reserva TIME NOT NULL,
+    estado VARCHAR(20) DEFAULT 'PENDIENTE', -- PENDIENTE, ATENDIDO, CANCELADO
+    nro_ficha INT NOT NULL,
+    CONSTRAINT fk_cita_paciente FOREIGN KEY (id_paciente) REFERENCES pacientes(id_paciente) ON DELETE CASCADE,
+    CONSTRAINT fk_cita_turno FOREIGN KEY (id_turno) REFERENCES turnos_medicos(id_turno) ON DELETE RESTRICT
+);
+
+CREATE TABLE consultas (
+    id_consulta SERIAL PRIMARY KEY,
+    id_historial INT NOT NULL,
+    id_cita INT NOT NULL UNIQUE,
+    fecha DATE DEFAULT CURRENT_DATE,
+    diagnostico TEXT NOT NULL,
+    tratamiento TEXT NOT NULL,
+    CONSTRAINT fk_consulta_cita FOREIGN KEY (id_cita) REFERENCES citas_medicas(id_cita) ON DELETE RESTRICT
+);
+
+-- [MÓDULO 6: ENFERMERÍA Y SIGNOS VITALES]
+-- Registro de triage previo a la consulta médica e inyectables post-consulta.
+CREATE TABLE signos_vitales (
+    id_signo            SERIAL PRIMARY KEY,
+    id_cita             INT NOT NULL UNIQUE,   -- 1 cita = 1 hoja de triage
+    id_enfermero        INT NOT NULL,
+    presion_arterial    VARCHAR(10),           -- ej. "120/80"
+    temperatura         NUMERIC(4,1),          -- °C  ej. 37.5
+    frecuencia_cardiaca INT,                   -- lpm
+    saturacion_oxigeno  INT,                   -- % SpO2
+    peso_kg             NUMERIC(5,2),
+    talla_cm            NUMERIC(5,2),
+    observacion         TEXT,
+    fecha_registro      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_signos_cita FOREIGN KEY (id_cita) REFERENCES citas_medicas(id_cita) ON DELETE CASCADE,
+    CONSTRAINT fk_signos_enfermero FOREIGN KEY (id_enfermero) REFERENCES enfermeros(id_enfermero) ON DELETE RESTRICT
+);
+
+CREATE TABLE procedimientos_enfermeria (
+    id_procedimiento   SERIAL PRIMARY KEY,
+    id_consulta        INT NOT NULL,
+    id_enfermero       INT NOT NULL,
+    tipo_procedimiento VARCHAR(30) NOT NULL,  -- INYECCION | CURACION | NEBULIZACION | SUTURA | OTRO
+    descripcion        TEXT NOT NULL,
+    fecha_ejecucion    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_proc_consulta FOREIGN KEY (id_consulta) REFERENCES consultas(id_consulta) ON DELETE CASCADE,
+    CONSTRAINT fk_proc_enfermero FOREIGN KEY (id_enfermero) REFERENCES enfermeros(id_enfermero) ON DELETE RESTRICT
+);
+
+-- [MÓDULO 7: LABORATORIO]
+-- Solicitudes de exámenes médicos complementarios.
+CREATE TABLE servicios_laboratorio (
+    id_servicio SERIAL PRIMARY KEY,
+    nombre_servicio VARCHAR(100) NOT NULL UNIQUE,
+    costo_bolivianos NUMERIC(6,2) NOT NULL,
+    requisitos TEXT
+);
+
+CREATE TABLE ordenes_laboratorio (
+    id_orden SERIAL PRIMARY KEY,
+    id_consulta INT NOT NULL,
+    id_servicio INT NOT NULL,
+    fecha_solicitud DATE DEFAULT CURRENT_DATE,
+    resultado_informe TEXT DEFAULT 'PENDIENTE',
+    estado_examen VARCHAR(20) DEFAULT 'SOLICITADO', -- SOLICITADO, COMPLETADO
+    CONSTRAINT fk_orden_consulta FOREIGN KEY (id_consulta) REFERENCES consultas(id_consulta) ON DELETE CASCADE,
+    CONSTRAINT fk_orden_servicio FOREIGN KEY (id_servicio) REFERENCES servicios_laboratorio(id_servicio) ON DELETE RESTRICT
+);
+
+-- [MÓDULO 8: FARMACIA E INVENTARIO]
+-- Control de almacén de fármacos y despachos a los pacientes.
+CREATE TABLE medicamentos (
+    id_medicamento SERIAL PRIMARY KEY,
+    nombre_comercial VARCHAR(100) NOT NULL,
+    componente VARCHAR(100) NOT NULL,
+    stock_actual INT NOT NULL CHECK (stock_actual >= 0),
+    stock_minimo INT NOT NULL DEFAULT 5,
+    fecha_vencimiento DATE NOT NULL
+);
+
+CREATE TABLE recetas_despachadas (
+    id_despacho SERIAL PRIMARY KEY,
+    id_consulta INT NOT NULL,
+    id_farmaceutico INT NOT NULL,
+    fecha_despacho TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_receta_consulta FOREIGN KEY (id_consulta) REFERENCES consultas(id_consulta) ON DELETE RESTRICT,
+    CONSTRAINT fk_receta_farmaceutico FOREIGN KEY (id_farmaceutico) REFERENCES farmaceuticos(id_farmaceutico) ON DELETE RESTRICT
+);
+
+CREATE TABLE detalle_receta (
+    id_detalle SERIAL PRIMARY KEY,
+    id_despacho INT NOT NULL,
+    id_medicamento INT NOT NULL,
+    cantidad_entregada INT NOT NULL CHECK (cantidad_entregada > 0),
+    CONSTRAINT fk_detalle_despacho FOREIGN KEY (id_despacho) REFERENCES recetas_despachadas(id_despacho) ON DELETE CASCADE,
+    CONSTRAINT fk_detalle_medicamento FOREIGN KEY (id_medicamento) REFERENCES medicamentos(id_medicamento) ON DELETE RESTRICT
+);
+
+-- [MÓDULO 9: EMERGENCIAS Y SHOCK ROOM]
+-- Atención crítica inmediata sin requerir cita previa (Pacientes NN o Identificados).
+CREATE TABLE emergencias (
+    id_emergencia SERIAL PRIMARY KEY,
+    id_paciente INT NULL,
+    id_personal INT NOT NULL,
+    nivel_urgencia VARCHAR(20) NOT NULL, -- ROJO, AMARILLO, VERDE
+    fecha_ingreso TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    estado_paciente VARCHAR(100) NOT NULL,
+    CONSTRAINT fk_emergencia_paciente FOREIGN KEY (id_paciente) REFERENCES pacientes(id_paciente) ON DELETE SET NULL,
+    CONSTRAINT fk_emergencia_personal FOREIGN KEY (id_personal) REFERENCES personal_administrativo(id_personal) ON DELETE RESTRICT
+);
+
+
+-- ---------------------------------------------------------------------------
+-- PARTE 2: VISTAS Y PRIVILEGIOS DE BASE DE DATOS
+-- ---------------------------------------------------------------------------
+
+-- Vista operativa para la cola de trabajo de Enfermería
+CREATE OR REPLACE VIEW vista_cola_enfermeria AS
+SELECT
+    cm.id_cita, cm.fecha, cm.hora_reserva,
+    p.nombre || ' ' || p.apellido  AS nombre_paciente,
+    p.ci                           AS ci_paciente,
+    m.nombre || ' ' || m.apellido  AS nombre_medico,
+    esp.nombre_especialidad, con.numero_sala, cm.estado,
+    CASE WHEN sv.id_signo IS NOT NULL THEN 'COMPLETADO' ELSE 'PENDIENTE' END AS estado_signos
+FROM citas_medicas cm
+JOIN pacientes p      ON cm.id_paciente   = p.id_paciente
+JOIN turnos_medicos tm ON cm.id_turno     = tm.id_turno
+JOIN medicos m        ON tm.id_medico     = m.id_medico
+JOIN especialidades esp ON m.id_especialidad = esp.id_especialidad
+JOIN consultorios con  ON tm.id_consultorio  = con.id_consultorio
+LEFT JOIN signos_vitales sv ON cm.id_cita = sv.id_cita
+WHERE cm.estado = 'PENDIENTE'
+ORDER BY cm.hora_reserva ASC;
+
+-- Crear Rol de Conexión de Node.js a Postgres
+DROP ROLE IF EXISTS api_hospital_user;
+CREATE ROLE api_hospital_user WITH LOGIN PASSWORD 'LaPazSaludPublica2026$';
+
+-- Asignación de Privilegios al Backend
+REVOKE ALL ON SCHEMA public FROM api_hospital_user;
+GRANT USAGE ON SCHEMA public TO api_hospital_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO api_hospital_user;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO api_hospital_user;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO api_hospital_user;
+GRANT EXECUTE ON ALL PROCEDURES IN SCHEMA public TO api_hospital_user;
+
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO api_hospital_user;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO api_hospital_user;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO api_hospital_user;
+
+
+-- ---------------------------------------------------------------------------
+-- PARTE 3: DATOS INICIALES DEL SISTEMA (DML HISTÓRICO - YA EJECUTADO)
+-- ---------------------------------------------------------------------------
+
+-- ROLES
+INSERT INTO roles (nombre_rol, descripcion) VALUES
+('ADMINISTRADOR', 'Acceso total al sistema'), ('RECEPCIONISTA', 'Gestiona citas y admisión de pacientes'),
+('MEDICO', 'Atención médica y diagnóstico'), ('FARMACEUTICO', 'Despacho de medicamentos y control de stock'),
+('PERSONAL_EMERGENCIA', 'Registro de urgencias y triage'), ('PACIENTE', 'Acceso a su historial vía móvil'),
+('ENFERMERO', 'Toma de signos vitales y procedimientos clínicos') ON CONFLICT (nombre_rol) DO NOTHING;
+
+-- USUARIOS
+INSERT INTO usuarios (username, password_hash, id_rol, estado) VALUES
+('admin.hospital', 'hash_admin_123', 1, 'ACTIVO'), ('maria.recepcion', 'hash_recep_123', 2, 'ACTIVO'),
+('carlos.mendoza', 'hash_med_123', 3, 'ACTIVO'), ('ana.restrepo', 'hash_med_456', 3, 'ACTIVO'),
+('juan.farmacia', 'hash_farm_123', 4, 'ACTIVO'), ('pedro.triage', 'hash_emerg_123', 5, 'ACTIVO'),
+('paciente.jose', 'hash_pac_123', 6, 'ACTIVO'), ('lucia.enfermera', 'hash_enf_123', 7, 'ACTIVO') ON CONFLICT DO NOTHING;
+
+-- ESPECIALIDADES Y SALAS
+INSERT INTO especialidades (nombre_especialidad, descripcion) VALUES ('Pediatría', 'Atención infantil'), ('Cardiología', 'Afecciones del corazón'), ('Medicina General', 'Consultas primarias') ON CONFLICT DO NOTHING;
+INSERT INTO consultorios (numero_sala, bloque_piso, tipo_sala) VALUES ('C-1', 'Bloque A - PB', 'CONSULTA EXTERNA'), ('C-2', 'Bloque A - 1P', 'CONSULTA EXTERNA'), ('TRIAGE-1', 'Urgencias', 'EMERGENCIAS'), ('SHOCK-ROOM', 'Urgencias', 'EMERGENCIAS') ON CONFLICT DO NOTHING;
+
+-- PERSONAL DE SALUD
+INSERT INTO medicos (id_usuario, ci, nombre, apellido, id_especialidad, telefono, correo) VALUES
+(3, '4893102-LP', 'Carlos', 'Mendoza Quispe', 1, '71524311', 'carlos@hospital.bo'),
+(4, '5912834-OR', 'Ana', 'Restrepo Flores', 2, '76201922', 'ana@hospital.bo') ON CONFLICT DO NOTHING;
+INSERT INTO farmaceuticos (id_usuario, ci, nombre, apellido, telefono) VALUES (5, '3490122-LP', 'Juan', 'Pérez Choque', '68120499') ON CONFLICT DO NOTHING;
+INSERT INTO personal_administrativo (id_usuario, ci, nombre, apellido, cargo) VALUES (2, '6102933-LP', 'María', 'Delgado Apaza', 'RECEPCIONISTA'), (6, '7012944-CB', 'Pedro', 'Mamani Condori', 'PERSONAL_EMERGENCIA') ON CONFLICT DO NOTHING;
+INSERT INTO enfermeros (id_usuario, ci, nombre, apellido, telefono, turno_habitual) VALUES (8, '8821456-LP', 'Lucía', 'Quispe Mamani', '71234567', 'MAÑANA') ON CONFLICT DO NOTHING;
+
+-- TURNOS
+INSERT INTO turnos_medicos (id_medico, id_consultorio, dia_semana, hora_entrada, hora_salida) VALUES
+(1, 1, 'LUNES', '08:00:00', '12:00:00'), (1, 1, 'MIERCOLES', '08:00:00', '12:00:00'), (2, 2, 'MARTES', '14:00:00', '18:00:00') ON CONFLICT DO NOTHING;
+
+-- PACIENTES E HISTORIALES BASE
+INSERT INTO pacientes (id_usuario, nombre, apellido, ci, fecha_nacimiento, telefono, direccion, codigo_asegurado) VALUES
+(7, 'José Carlos', 'Uriarte Tintaya', '9102431-LP', '2000-04-12', '77521099', 'Av. Busch, La Paz', 'SUS-UT-9102'),
+(NULL, 'Saturnina', 'Mamani Quispe', '2019344-LP', '1955-10-24', '60129344', 'Z. Alto Lima', 'SUS-MQ-2019') ON CONFLICT DO NOTHING;
+INSERT INTO historiales_clinicos (id_paciente, fecha_creacion) VALUES (1, '2026-01-10'), (2, '2026-02-15') ON CONFLICT DO NOTHING;
+
+-- OPERACIONES CLÍNICAS (Citas, Laboratorio, Recetas)
+INSERT INTO citas_medicas (id_paciente, id_turno, fecha, hora_reserva, estado, nro_ficha) VALUES
+(1, 1, '2026-06-01', '08:30:00', 'ATENDIDO', 1), (2, 3, '2026-06-02', '14:30:00', 'PENDIENTE', 1) ON CONFLICT DO NOTHING;
+INSERT INTO consultas (id_historial, id_cita, fecha, diagnostico, tratamiento) VALUES (1, 1, '2026-06-01', 'Faringoamigdalitis bacteriana aguda.', 'Amoxicilina 500mg c/8h por 7 días') ON CONFLICT DO NOTHING;
+INSERT INTO signos_vitales (id_cita, id_enfermero, presion_arterial, temperatura, frecuencia_cardiaca, saturacion_oxigeno, peso_kg, talla_cm, observacion) VALUES (2, 1, '130/85', 37.2, 88, 96, 72.5, 165.0, 'Dolor leve al respirar') ON CONFLICT DO NOTHING;
+INSERT INTO procedimientos_enfermeria (id_consulta, id_enfermero, tipo_procedimiento, descripcion) VALUES (1, 1, 'INYECCION', 'Amoxicilina IM 1g') ON CONFLICT DO NOTHING;
+INSERT INTO servicios_laboratorio (nombre_servicio, costo_bolivianos, requisitos) VALUES ('Hemograma', 35.00, 'Ayuno'), ('Orina', 20.00, 'Primera muestra') ON CONFLICT DO NOTHING;
+INSERT INTO medicamentos (nombre_comercial, componente, stock_actual, stock_minimo, fecha_vencimiento) VALUES
+('Amoxicilina 500mg', 'Amoxicilina', 120, 20, '2027-12-31'), ('Ibuprofeno 400mg', 'Ibuprofeno', 4, 15, '2027-08-14') ON CONFLICT DO NOTHING;
+INSERT INTO emergencias (id_paciente, id_personal, nivel_urgencia, fecha_ingreso, estado_paciente) VALUES (2, 2, 'ROJO', '2026-05-30 21:00:00', 'Dolor torácico') ON CONFLICT DO NOTHING;
+
+-- Test de conexión final
+-- SELECT * FROM usuarios;
+
+
+-- ===========================================================================
+-- ⬇️ INSERTACION NUEVA (Copia y ejecuta solo desde aquí en adelante) ⬇️
+-- ===========================================================================
+
+-- 💊 MÁS MEDICAMENTOS PARA EL INVENTARIO DE FARMACIA
+INSERT INTO medicamentos (nombre_comercial, componente, stock_actual, stock_minimo, fecha_vencimiento) 
+VALUES 
+    ('Diclofenaco 50mg', 'Diclofenaco Sódico', 250, 50, '2026-11-20'),
+    ('Losartán Potásico 50mg', 'Losartán', 180, 40, '2028-02-15'),
+    ('Omeprazol 20mg', 'Omeprazol', 300, 60, '2027-05-10'),
+    ('Salbutamol Inhalador', 'Salbutamol Sulfato', 45, 10, '2026-10-01'),
+    ('Azitromicina 500mg', 'Azitromicina', 85, 20, '2027-08-30');
+
+-- 👤 MÁS PACIENTES ASEGURADOS AL SISTEMA PÚBLICO
+INSERT INTO pacientes (id_usuario, nombre, apellido, ci, fecha_nacimiento, telefono, direccion, codigo_asegurado) 
+VALUES 
+    (NULL, 'Roberto', 'Condori Llusco', '6382194-LP', '1982-03-14', '71223344', 'Villa Fátima, La Paz', 'SUS-CL-6382'),
+    (NULL, 'Carmen', 'Vargas Torres', '5219483-CB', '1995-07-22', '65510022', 'Sopocachi, Av. 20 de Octubre', 'SUS-VT-5219'),
+    (NULL, 'Luis', 'Fernández Choque', '8492100-OR', '2010-11-05', '78839911', 'El Alto, Ciudad Satélite', 'SUS-FC-8492');
+
+-- Creación de Historiales Clínicos en blanco para los nuevos pacientes ingresados
+INSERT INTO historiales_clinicos (id_paciente, fecha_creacion) 
+VALUES 
+    ((SELECT id_paciente FROM pacientes WHERE ci = '6382194-LP'), CURRENT_DATE),
+    ((SELECT id_paciente FROM pacientes WHERE ci = '5219483-CB'), CURRENT_DATE),
+    ((SELECT id_paciente FROM pacientes WHERE ci = '8492100-OR'), CURRENT_DATE);
+
+
+
+select	*	from	pacientes
