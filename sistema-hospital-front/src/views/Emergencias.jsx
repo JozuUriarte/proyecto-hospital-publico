@@ -14,14 +14,18 @@ function Emergencias() {
 
   const cargarPizarraUrgencias = async () => {
     try {
-      const res = await fetch('http://localhost:5000/api/emergencias/lista');
+      // 🛡️ Sacar carnet
+      const tokenGuardado = localStorage.getItem('hospital_token');
+      
+      const res = await fetch('http://localhost:5000/api/emergencias/lista', {
+        headers: { 'Authorization': `Bearer ${tokenGuardado}` } // 👈 Mostrar carnet
+      });
       const data = await res.json();
       if (res.ok) setCasosEmergencia(data);
     } catch (error) {
       console.error("Error en monitor de Triage:", error);
     }
   };
-
   const manejarCheckNN = (e) => {
     const checked = e.target.checked;
     setEsNN(checked);
@@ -37,12 +41,23 @@ function Emergencias() {
     e.preventDefault();
     if (!nombrePaciente || !motivoIngreso) return alert('Llene los campos obligatorios.');
 
-    const payload = { paciente: nombrePaciente, ci: ciPaciente, triage: nivelTriage, motivo: motivoIngreso };
+    const payload = { 
+      paciente: nombrePaciente, 
+      ci: ciPaciente, 
+      triage: nivelTriage, 
+      motivo: motivoIngreso 
+    };
 
     try {
+      // 🛡️ Sacar carnet
+      const tokenGuardado = localStorage.getItem('hospital_token');
+
       const res = await fetch('http://localhost:5000/api/emergencias/registrar', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${tokenGuardado}` // 👈 Mostrar carnet al registrar
+        },
         body: JSON.stringify(payload)
       });
       const data = await res.json();
@@ -50,6 +65,8 @@ function Emergencias() {
         alert(`🚨 TRIAGE GUARDADO EN POSTGRES:\n\n${data.MESSAGE}`);
         cargarPizarraUrgencias();
         setNombrePaciente(''); setCiPaciente(''); setNivelTriage('VERDE'); setMotivoIngreso(''); setEsNN(false);
+      } else {
+        alert(`❌ ERROR DE REGISTRO:\n\n${data.MESSAGE}`);
       }
     } catch (error) {
       alert("Error conectando con Node.");

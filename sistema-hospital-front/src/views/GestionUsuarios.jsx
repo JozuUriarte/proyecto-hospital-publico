@@ -11,7 +11,7 @@ function GestionUsuarios() {
   const [telefono, setTelefono] = useState('');
   const [correo, setCorreo] = useState('');
 
-  const manejarRegistroPersonal = async (e) => {
+const manejarRegistroPersonal = async (e) => {
     e.preventDefault();
     if (!username || !password || !ci || !nombre || !apellido) {
       return alert('Por favor, llena los campos obligatorios de identificación.');
@@ -30,9 +30,15 @@ function GestionUsuarios() {
     };
 
     try {
+      // 👇 1. Sacamos el carnet (Token) de la caja fuerte del navegador
+      const tokenGuardado = localStorage.getItem('hospital_token');
+
       const res = await fetch('http://localhost:5000/api/admin/personal', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${tokenGuardado}` // 👈 2. Le mostramos el carnet al guardia
+        },
         body: JSON.stringify(payload)
       });
       const data = await res.json();
@@ -46,7 +52,6 @@ function GestionUsuarios() {
       alert("Error de conexión con el servidor Node.");
     }
   };
-
   return (
     <div className="card border border-light-subtle shadow-sm mb-5">
       <div className="card-header bg-dark text-white py-3">

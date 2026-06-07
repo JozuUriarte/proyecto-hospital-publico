@@ -32,17 +32,20 @@ function CrudMedicamentos() {
 
   // ── GET: Lista completa desde Postgres ───────────────────
   const cargarMedicamentos = async () => {
-    setCargando(true);
-    try {
-      const res  = await fetch('http://localhost:5000/api/medicamentos/lista');
-      const data = await res.json();
-      if (res.ok) setMedicamentos(data);
-    } catch (err) {
-      console.error('Error cargando medicamentos:', err);
-    } finally {
-      setCargando(false);
-    }
-  };
+  setCargando(true);
+  try {
+    const tokenGuardado = localStorage.getItem('hospital_token');
+    const res = await fetch('http://localhost:5000/api/medicamentos/lista', {
+      headers: { 'Authorization': `Bearer ${tokenGuardado}` }
+    });
+    const data = await res.json();
+    if (res.ok) setMedicamentos(data);
+  } catch (err) {
+    console.error('Error cargando medicamentos:', err);
+  } finally {
+    setCargando(false);
+  }
+};
 
   // ── POST: Crear nuevo medicamento ────────────────────────
   const manejarCrear = async (e) => {
@@ -51,9 +54,13 @@ function CrudMedicamentos() {
       return alert('Todos los campos son obligatorios.');
     }
     try {
+      const tokenGuardado = localStorage.getItem('hospital_token'); // 🛡️
       const res = await fetch('http://localhost:5000/api/medicamentos', {
         method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${tokenGuardado}` // 🛡️
+        },
         body:    JSON.stringify({
           nombre_comercial:  nuevoNombre,
           componente:        nuevoComponente,
@@ -76,21 +83,16 @@ function CrudMedicamentos() {
   };
 
   // ── PUT: Editar medicamento completo ─────────────────────
-  const abrirEdicion = (med) => {
-    setMedEditando(med);
-    setEditNombre(med.nombre_comercial);
-    setEditComponente(med.componente);
-    setEditStock(med.stock_actual);
-    setEditMinimo(med.stock_minimo);
-    setEditVencimiento(med.fecha_vencimiento); // ya viene como YYYY-MM-DD del endpoint /lista
-  };
-
   const manejarEditar = async (e) => {
     e.preventDefault();
     try {
+      const tokenGuardado = localStorage.getItem('hospital_token'); // 🛡️
       const res = await fetch(`http://localhost:5000/api/medicamentos/editar/${medEditando.id_medicamento}`, {
         method:  'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${tokenGuardado}` // 🛡️
+        },
         body:    JSON.stringify({
           nombre_comercial:  editNombre,
           componente:        editComponente,
@@ -117,9 +119,13 @@ function CrudMedicamentos() {
       return alert('Ingresa una cantidad válida mayor a 0.');
     }
     try {
+      const tokenGuardado = localStorage.getItem('hospital_token'); // 🛡️
       const res = await fetch(`http://localhost:5000/api/medicamentos/reponer/${medReponiendo.id_medicamento}`, {
         method:  'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${tokenGuardado}` // 🛡️
+        },
         body:    JSON.stringify({ cantidad_reponer: parseInt(cantidadReponer) })
       });
       const data = await res.json();
@@ -137,13 +143,16 @@ function CrudMedicamentos() {
   const manejarEliminar = async (med) => {
     if (!confirm(`¿Eliminar "${med.nombre_comercial}" del inventario?\nEsta acción no se puede deshacer.`)) return;
     try {
-      const res  = await fetch(`http://localhost:5000/api/medicamentos/${med.id_medicamento}`, { method: 'DELETE' });
+      const tokenGuardado = localStorage.getItem('hospital_token'); // 🛡️
+      const res  = await fetch(`http://localhost:5000/api/medicamentos/${med.id_medicamento}`, { 
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${tokenGuardado}` } // 🛡️
+      });
       const data = await res.json();
       alert(res.ok ? `✅ ${data.MESSAGE}` : `❌ ${data.MESSAGE}`);
       cargarMedicamentos();
     } catch { alert('Error de conexión con el servidor.'); }
   };
-
   return (
     <>
       <div className="card p-4 border-0 shadow-sm bg-white mt-4">

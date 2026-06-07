@@ -7,7 +7,7 @@ import Emergencias from './Emergencias';
 import ConsultaMedica from './ConsultaMedica';
 import GestionUsuarios from './GestionUsuarios'; 
 import KardexPaciente from './KardexPaciente';
-import Enfermeria from './Enfermeria';           // ← NUEVO
+import Enfermeria from './Enfermeria';           
 
 function Dashboard({ usuario, rol, alCerrarSesion }) {
   const [pestanaActiva, setPestanaActiva] = useState('INICIO');

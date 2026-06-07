@@ -32,7 +32,7 @@ function Enfermeria({ usuario }) {
   const [descripcionProc, setDescripcionProc] = useState('');
   const [guardandoProc, setGuardandoProc] = useState(false);
 
-  // ID del enfermero logueado (hardcoded=1 igual que farmacia en tu proyecto)
+// ID del enfermero logueado (hardcoded=1 igual que farmacia en tu proyecto)
   // En producción vendría del token/sesión
   const ID_ENFERMERO = 1;
 
@@ -45,28 +45,34 @@ function Enfermeria({ usuario }) {
   // Cargar cola de citas del día desde la vista SQL
   // ────────────────────────────────────────────────────────
   const cargarCola = async () => {
-    setCargandoCola(true);
-    try {
-      const res  = await fetch('http://localhost:5000/api/enfermeria/cola');
-      const data = await res.json();
-      if (res.ok) setCola(data);
-    } catch (err) {
-      console.error('Error cargando cola de enfermería:', err);
-    } finally {
-      setCargandoCola(false);
-    }
-  };
+  setCargandoCola(true);
+  try {
+    const tokenGuardado = localStorage.getItem('hospital_token');
+    const res = await fetch('http://localhost:5000/api/enfermeria/cola', {
+      headers: { 'Authorization': `Bearer ${tokenGuardado}` }
+    });
+    const data = await res.json();
+    if (res.ok) setCola(data);
+  } catch (err) {
+    console.error('Error cargando cola de enfermería:', err);
+  } finally {
+    setCargandoCola(false);
+  }
+};
 
   // Consultas recientes para registrar procedimientos
   const cargarConsultasParaProcedimientos = async () => {
-    try {
-      const res  = await fetch('http://localhost:5000/api/farmacia/pendientes'); // Reutiliza el endpoint existente
-      const data = await res.json();
-      if (res.ok) setConsultasPendientes(data);
-    } catch (err) {
-      console.error('Error cargando consultas:', err);
-    }
-  };
+  try {
+    const tokenGuardado = localStorage.getItem('hospital_token');
+    const res = await fetch('http://localhost:5000/api/farmacia/pendientes', {
+      headers: { 'Authorization': `Bearer ${tokenGuardado}` }
+    });
+    const data = await res.json();
+    if (res.ok) setConsultasPendientes(data);
+  } catch (err) {
+    console.error('Error cargando consultas:', err);
+  }
+};
 
   // ────────────────────────────────────────────────────────
   // Registrar signos vitales
@@ -79,9 +85,14 @@ function Enfermeria({ usuario }) {
 
     setGuardandoSignos(true);
     try {
+      const tokenGuardado = localStorage.getItem('hospital_token'); // 👈 Sacar carnet
+      
       const res = await fetch('http://localhost:5000/api/enfermeria/signos', {
         method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${tokenGuardado}` // 👈 Mostrar carnet al guardar
+        },
         body:    JSON.stringify({
           id_cita:             parseInt(citaSelId),
           id_enfermero:        ID_ENFERMERO,
@@ -122,9 +133,14 @@ function Enfermeria({ usuario }) {
 
     setGuardandoProc(true);
     try {
+      const tokenGuardado = localStorage.getItem('hospital_token'); // 👈 Sacar carnet
+
       const res = await fetch('http://localhost:5000/api/enfermeria/procedimientos', {
         method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${tokenGuardado}` // 👈 Mostrar carnet al guardar
+        },
         body:    JSON.stringify({
           id_consulta:       parseInt(idConsultaProc),
           id_enfermero:      ID_ENFERMERO,
@@ -154,7 +170,6 @@ function Enfermeria({ usuario }) {
     estado === 'COMPLETADO'
       ? <span className="badge bg-success">✅ Signos OK</span>
       : <span className="badge bg-warning text-dark">⏳ Pendiente</span>;
-
   return (
     <div className="card border border-light-subtle shadow-sm mb-5">
 

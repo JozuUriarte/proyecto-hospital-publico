@@ -33,45 +33,50 @@ function ConsultaMedica({ usuario, rol }) {
   //    Si es admin  → agenda global
   // ────────────────────────────────────────────────────────
   const cargarCitasPendientes = async () => {
-    try {
-      const url = rol === 'MEDICO'
-        ? `http://localhost:5000/api/agenda/filtrada/${usuario}`
-        : 'http://localhost:5000/api/agenda';
+  try {
+    const tokenGuardado = localStorage.getItem('hospital_token');
+    const url = rol === 'MEDICO'
+      ? `http://localhost:5000/api/agenda/filtrada/${usuario}`
+      : 'http://localhost:5000/api/agenda';
 
-      const res  = await fetch(url);
-      const data = await res.json();
+    const res = await fetch(url, {
+      headers: { 'Authorization': `Bearer ${tokenGuardado}` }
+    });
+    const data = await res.json();
 
-      if (res.ok) {
-        // Solo las citas con estado PENDIENTE son consultables
-        const pendientes = data.filter(c => c.estado_cita === 'PENDIENTE');
-        setCitasPendientes(pendientes);
-      }
-    } catch (err) {
-      console.error('Error cargando citas pendientes:', err);
+    if (res.ok) {
+      const pendientes = data.filter(c => c.estado_cita === 'PENDIENTE');
+      setCitasPendientes(pendientes);
     }
-  };
+  } catch (err) {
+    console.error('Error cargando citas pendientes:', err);
+  }
+};
 
   // ────────────────────────────────────────────────────────
   // 2. Historial de consultas ya atendidas
   //    Admin → todas | Médico → solo las suyas
   // ────────────────────────────────────────────────────────
   const cargarHistorial = async () => {
-    setCargandoHistorial(true);
-    try {
-      const url = rol === 'ADMINISTRADOR'
-        ? 'http://localhost:5000/api/consultas/historial-global'
-        : `http://localhost:5000/api/consultas/historial-medico/${usuario}`;
+  setCargandoHistorial(true);
+  try {
+    const tokenGuardado = localStorage.getItem('hospital_token');
+    const url = rol === 'ADMINISTRADOR'
+      ? 'http://localhost:5000/api/consultas/historial-global'
+      : `http://localhost:5000/api/consultas/historial-medico/${usuario}`;
 
-      const res  = await fetch(url);
-      const data = await res.json();
+    const res = await fetch(url, {
+      headers: { 'Authorization': `Bearer ${tokenGuardado}` }
+    });
+    const data = await res.json();
 
-      if (res.ok) setHistorial(data);
-    } catch (err) {
-      console.error('Error cargando historial:', err);
-    } finally {
-      setCargandoHistorial(false);
-    }
-  };
+    if (res.ok) setHistorial(data);
+  } catch (err) {
+    console.error('Error cargando historial:', err);
+  } finally {
+    setCargandoHistorial(false);
+  }
+};
 
   // ────────────────────────────────────────────────────────
   // 3. Guardar consulta → llama a CALL registrar_consulta_medica

@@ -26,9 +26,11 @@ function Login({ alAutenticar }) {
       const data = await res.json();
 
       if (res.ok && data.STATUS === 'SUCCESS') {
+        // 👇 1. NUEVO: Guardamos el token en la caja fuerte del navegador
+        localStorage.setItem('hospital_token', data.TOKEN); 
+        
         alert(`🔑 ACCESO AUTORIZADO\n\nBienvenido: ${data.USUARIO}\nRol Asignado: ${data.ROL}`);
         
-        // Sincronizamos con el App.jsx usando la prop correcta que entra al componente
         alAutenticar(data.USUARIO, data.ROL); 
       } else {
         alert(`❌ ERROR DE AUTENTICACIÓN:\n\n${data.MESSAGE}`);

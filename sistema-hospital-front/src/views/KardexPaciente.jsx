@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 
 function KardexPaciente() {
+  // 👇 ESTAS SON LAS LÍNEAS QUE FALTABAN (Los estados de React)
   const [ciBuscar, setCiBuscar] = useState('');
   const [historiaClinica, setHistoriaClinica] = useState([]);
 
@@ -9,13 +10,26 @@ function KardexPaciente() {
     if (!ciBuscar) return alert('Por favor, introduce la Cédula de Identidad del asegurado.');
 
     try {
-      const res = await fetch(`http://localhost:5000/api/pacientes/kardex/${ciBuscar}`);
+      // 👇 1. Sacamos el carnet de la caja fuerte del navegador
+      const tokenGuardado = localStorage.getItem('hospital_token');
+
+      // 👇 2. Hacemos la petición GET mostrando el carnet en los headers
+      const res = await fetch(`http://localhost:5000/api/pacientes/kardex/${ciBuscar}`, {
+        headers: {
+          'Authorization': `Bearer ${tokenGuardado}` // <--- El guardia lo verifica
+        }
+      });
+      
       const data = await res.json();
       if (res.ok) {
         setHistoriaClinica(data);
         if (data.length === 0) alert('Aviso: El paciente no cuenta con consultas registradas aún.');
+      } else {
+        alert(`❌ ERROR:\n\n${data.MESSAGE}`);
       }
-    } catch (error) { alert('Error consultando el kárdex.'); }
+    } catch (error) { 
+      alert('Error consultando el kárdex.'); 
+    }
   };
 
   return (
