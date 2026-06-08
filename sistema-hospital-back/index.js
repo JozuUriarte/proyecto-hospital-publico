@@ -303,13 +303,50 @@ app.get('/api/citas/horas-disponibles', async (req, res) => {
 // 6. PROGRAMAR CITA (protegido)
 // ──────────────────────────────────────────────────────────────────────────
 app.post('/api/citas', verificarToken, async (req, res) => {
-  const { id_paciente, id_medico, fecha_cita } = req.body;
+  const { id_paciente, id_medico, fecha_cita, hora_cita } = req.body;
+
+  if (!id_paciente || !id_medico || !fecha_cita || !hora_cita) {
+    return res.status(400).json({ STATUS: 'ERROR', MESSAGE: 'Faltan campos obligatorios.' });
+  }
 
   try {
-    const resultado = await pool.query(`SELECT programar_cita_medica($1, $2, $3)`, [id_paciente, id_medico, fecha_cita]);
-    const codigoFicha = resultado.rows[0].programar_cita_medica;
+    // 1. Buscar el id_turno del médico para ese día de la semana
+    const diasSemana = ['DOMINGO','LUNES','MARTES','MIERCOLES','JUEVES','VIERNES','SABADO'];
+    const diaSemana  = diasSemana[new Date(fecha_cita + 'T12:00:00').getDay()];
 
-    res.status(200).json({ STATUS: 'SUCCESS', codigo_ficha: codigoFicha });
+    const resTurno = await pool.query(
+      `SELECT id_turno FROM turnos_medicos WHERE id_medico = $1 AND dia_semana = $2 LIMIT 1`,
+      [id_medico, diaSemana]
+    );
+
+    if (resTurno.rows.length === 0) {
+      return res.status(400).json({ STATUS: 'ERROR', MESSAGE: 'El médico no tiene turno ese día.' });
+    }
+    const id_turno = resTurno.rows[0].id_turno;
+
+    // 2. Calcular el nro_ficha: cuántas citas hay ese día para ese médico
+    const resNroFicha = await pool.query(
+      `SELECT COUNT(*) + 1 AS nro FROM citas_medicas WHERE id_turno = $1 AND fecha = $2`,
+      [id_turno, fecha_cita]
+    );
+    const nro_ficha = parseInt(resNroFicha.rows[0].nro);
+
+    // 3. Insertar la cita
+    const resultado = await pool.query(
+      `INSERT INTO citas_medicas (id_paciente, id_turno, fecha, hora_reserva, estado, nro_ficha)
+       VALUES ($1, $2, $3, $4, 'PENDIENTE', $5) RETURNING id_cita, nro_ficha`,
+      [id_paciente, id_turno, fecha_cita, hora_cita, nro_ficha]
+    );
+
+    const { nro_ficha: ficha } = resultado.rows[0];
+    const codigo_ficha = `FIC-${String(ficha).padStart(3, '0')}`;
+
+    res.status(200).json({ 
+      STATUS: 'SUCCESS', 
+      codigo_ficha,
+      numero_sala: resTurno.rows[0].numero_sala || ''
+    });
+
   } catch (error) {
     res.status(400).json({ STATUS: 'ERROR', MESSAGE: error.message });
   }
