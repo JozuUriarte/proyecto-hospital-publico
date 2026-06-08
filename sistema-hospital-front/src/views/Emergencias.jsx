@@ -13,23 +13,20 @@ function Emergencias() {
     cargarPizarraUrgencias();
   }, []);
 
+  // ✅ FUNCIÓN LIMPIA — solo carga la lista de urgencias
   const cargarPizarraUrgencias = async () => {
     try {
-      // 🛡️ Sacar carnet
       const tokenGuardado = localStorage.getItem('hospital_token');
-      
-      // ✅ Corregido — con token:
-        const tokenGuardado = localStorage.getItem('hospital_token');
-        const res = await fetch(`${API_URL}/emergencias/atender/${c.id_emergencia}`, { 
-          method: 'PUT',
-          headers: { 'Authorization': `Bearer ${tokenGuardado}` }
-        });
+      const res = await fetch(`${API_URL}/emergencias/lista`, {
+        headers: { 'Authorization': `Bearer ${tokenGuardado}` }
+      });
       const data = await res.json();
       if (res.ok) setCasosEmergencia(data);
     } catch (error) {
       console.error("Error en monitor de Triage:", error);
     }
   };
+
   const manejarCheckNN = (e) => {
     const checked = e.target.checked;
     setEsNN(checked);
@@ -37,7 +34,8 @@ function Emergencias() {
       setNombrePaciente(`NN-DESCONOCIDO-${Math.floor(1000 + Math.random() * 9000)}`);
       setCiPaciente('NO DISPONE');
     } else {
-      setNombrePaciente(''); setCiPaciente('');
+      setNombrePaciente('');
+      setCiPaciente('');
     }
   };
 
@@ -45,22 +43,20 @@ function Emergencias() {
     e.preventDefault();
     if (!nombrePaciente || !motivoIngreso) return alert('Llene los campos obligatorios.');
 
-    const payload = { 
-      paciente: nombrePaciente, 
-      ci: ciPaciente, 
-      triage: nivelTriage, 
-      motivo: motivoIngreso 
+    const payload = {
+      paciente: nombrePaciente,
+      ci: ciPaciente,
+      triage: nivelTriage,
+      motivo: motivoIngreso
     };
 
     try {
-      // 🛡️ Sacar carnet
       const tokenGuardado = localStorage.getItem('hospital_token');
-
       const res = await fetch(`${API_URL}/emergencias/registrar`, {
         method: 'POST',
-        headers: { 
+        headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${tokenGuardado}` // 👈 Mostrar carnet al registrar
+          'Authorization': `Bearer ${tokenGuardado}`
         },
         body: JSON.stringify(payload)
       });
@@ -68,7 +64,11 @@ function Emergencias() {
       if (res.ok) {
         alert(`🚨 TRIAGE GUARDADO EN POSTGRES:\n\n${data.MESSAGE}`);
         cargarPizarraUrgencias();
-        setNombrePaciente(''); setCiPaciente(''); setNivelTriage('VERDE'); setMotivoIngreso(''); setEsNN(false);
+        setNombrePaciente('');
+        setCiPaciente('');
+        setNivelTriage('VERDE');
+        setMotivoIngreso('');
+        setEsNN(false);
       } else {
         alert(`❌ ERROR DE REGISTRO:\n\n${data.MESSAGE}`);
       }
@@ -86,10 +86,12 @@ function Emergencias() {
   return (
     <div className="card border border-light-subtle shadow-sm mb-5">
       <div className="card-header bg-danger text-white py-3">
-        <h4 className="mb-0 fw-semibold">🚨 Urgencias Médicas y Triage Crítico Real </h4>
+        <h4 className="mb-0 fw-semibold">🚨 Urgencias Médicas y Triage Crítico Real</h4>
       </div>
       <div className="card-body p-4 bg-body-tertiary">
         <div className="row g-4">
+
+          {/* COLUMNA IZQUIERDA: FORMULARIO */}
           <div className="col-lg-5">
             <div className="card p-4 border-0 shadow-sm h-100 bg-white">
               <h5 className="text-danger border-bottom pb-2 mb-3 fw-bold">📋 Admisión Crítica de Guardia</h5>
@@ -124,9 +126,11 @@ function Emergencias() {
               </form>
             </div>
           </div>
+
+          {/* COLUMNA DERECHA: MONITOR */}
           <div className="col-lg-7">
             <div className="card p-4 border-0 shadow-sm h-100 bg-white">
-              <h5 className="text-secondary border-bottom pb-2 mb-3 fw-bold">📺 Monitor Activo </h5>
+              <h5 className="text-secondary border-bottom pb-2 mb-3 fw-bold">📺 Monitor Activo</h5>
               <div className="table-responsive">
                 <table className="table table-hover align-middle small mb-0">
                   <thead className="table-dark">
@@ -139,52 +143,53 @@ function Emergencias() {
                       <th>Acción</th>
                     </tr>
                   </thead>
-                  {/* REEMPLAZA TODO TU BLOQUE <tbody> POR ESTE EXACTO: */}
-                    <tbody>
+                  <tbody>
                     {casosEmergencia.map(c => (
-                        <tr key={c.id_emergencia} className={c.triage === 'ROJO' ? 'table-danger' : ''}>
+                      <tr key={c.id_emergencia} className={c.triage === 'ROJO' ? 'table-danger' : ''}>
                         <td className="text-center" style={{ width: '110px' }}>
-                            <span className={`badge px-2 py-2 w-100 rounded-1 ${obtenerStyle(c.triage)}`}>{c.triage}</span>
+                          <span className={`badge px-2 py-2 w-100 rounded-1 ${obtenerStyle(c.triage)}`}>{c.triage}</span>
                         </td>
                         <td><span className="fw-bold">{c.paciente}</span></td>
                         <td className="text-muted font-monospace">{c.ci}</td>
                         <td>{c.motivo_ingreso}</td>
                         <td className="font-monospace small">{new Date(c.fecha_ingreso).toLocaleTimeString()}</td>
-                        
-                        {/* 📥 AQUÍ ESTÁ EL BOTÓN DE ALTA CONECTADO AL ENDPOINT DE NODE */}
+
+                        {/* ✅ BOTÓN DAR DE ALTA — con token corregido */}
                         <td>
-                            <button 
+                          <button
                             type="button"
                             onClick={async () => {
-                                if(confirm(`¿Confirmar el Alta Médica para el paciente: ${c.paciente}?`)) {
+                              if (confirm(`¿Confirmar el Alta Médica para el paciente: ${c.paciente}?`)) {
                                 try {
-                                    const res = await fetch(`${API_URL}/emergencias/atender/${c.id_emergencia}`, { 
-                                    method: 'PUT' 
-                                    });
-                                    if(res.ok) {
+                                  const token = localStorage.getItem('hospital_token');
+                                  const res = await fetch(`${API_URL}/emergencias/atender/${c.id_emergencia}`, {
+                                    method: 'PUT',
+                                    headers: { 'Authorization': `Bearer ${token}` }
+                                  });
+                                  if (res.ok) {
                                     alert("🚑 Paciente dado de alta y liberado del Box de Urgencias.");
-                                    cargarPizarraUrgencias(); // Refresca el monitor en tiempo real
-                                    } else {
+                                    cargarPizarraUrgencias();
+                                  } else {
                                     alert("No se pudo procesar el alta en el servidor.");
-                                    }
+                                  }
                                 } catch (error) {
-                                    alert("Error de comunicación con el backend.");
+                                  alert("Error de comunicación con el backend.");
                                 }
-                                }
+                              }
                             }}
                             className="btn btn-outline-danger btn-sm py-0 fw-bold"
-                            >
+                          >
                             ✅ Dar de Alta
-                            </button>
+                          </button>
                         </td>
-
-                        </tr>
+                      </tr>
                     ))}
-                    </tbody>
+                  </tbody>
                 </table>
               </div>
             </div>
           </div>
+
         </div>
       </div>
     </div>
