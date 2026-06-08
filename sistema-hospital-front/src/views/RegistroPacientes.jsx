@@ -1,3 +1,4 @@
+import { API_URL } from '../config';
 import React, { useState, useEffect } from 'react';
 import Ticket from './Ticket.jsx';
 
@@ -31,7 +32,7 @@ function RegistroPacientes() {
       const tokenGuardado = localStorage.getItem('hospital_token');
 
       // 👇 2. Le pasamos el carnet en los headers
-      const res  = await fetch('http://localhost:5000/api/pacientes/lista-completa', {
+      const res  = await fetch(`${API_URL}/pacientes/lista-completa`, {
         headers: {
           'Authorization': `Bearer ${tokenGuardado}` // <--- EL GUARDIA REVISA ESTO
         }
@@ -98,7 +99,7 @@ function RegistroPacientes() {
       const tokenGuardado = localStorage.getItem('hospital_token');
 
       // 👇 2. Lo enviamos en el POST al guardar
-      const res  = await fetch('http://localhost:5000/api/pacientes', {
+      const res  = await fetch(`${API_URL}/pacientes`, {
         method:  'POST',
         headers: { 
           'Content-Type': 'application/json',

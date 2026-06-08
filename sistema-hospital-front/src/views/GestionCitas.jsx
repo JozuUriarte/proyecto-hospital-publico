@@ -1,3 +1,4 @@
+import { API_URL } from '../config';
 import React, { useState, useEffect } from 'react';
 import TicketCita from './TicketCita';
 
@@ -42,7 +43,7 @@ function GestionCitas() {
       const tokenGuardado = localStorage.getItem('hospital_token');
       
       // 1. Agenda - CON TOKEN
-      const resAgenda = await fetch('http://localhost:5000/api/agenda', {
+      const resAgenda = await fetch(`${API_URL}/agenda`, {
         headers: { 'Authorization': `Bearer ${tokenGuardado}` }
       });
       const dataAgenda = await resAgenda.json();
@@ -50,7 +51,7 @@ function GestionCitas() {
       else console.error('Error agenda:', dataAgenda);
 
       // 2. Pacientes - CON TOKEN
-      const resPac = await fetch('http://localhost:5000/api/pacientes/lista', {
+      const resPac = await fetch(`${API_URL}/pacientes/lista`, {
         headers: { 'Authorization': `Bearer ${tokenGuardado}` }
       });
       const dataPac = await resPac.json();
@@ -58,7 +59,7 @@ function GestionCitas() {
       else console.error('Error pacientes:', dataPac);
 
       // 3. Médicos - SIN TOKEN (es público)
-      const resMed = await fetch('http://localhost:5000/api/medicos/lista');
+      const resMed = await fetch(`${API_URL}/medicos/lista`);
       const dataMed = await resMed.json();
       if (resMed.ok) setMedicos(dataMed);
       else console.error('Error medicos:', dataMed);
@@ -84,7 +85,7 @@ function GestionCitas() {
     try {
       // Este endpoint NO necesita token porque es público
       const res = await fetch(
-        `http://localhost:5000/api/citas/horas-disponibles?id_medico=${idMedico}&fecha=${fecha}`
+        `${API_URL}/citas/horas-disponibles?id_medico=${idMedico}&fecha=${fecha}`
       );
       const data = await res.json();
       if (res.ok) {
@@ -115,7 +116,7 @@ function GestionCitas() {
     try {
       const tokenGuardado = localStorage.getItem('hospital_token');
       
-      const res = await fetch('http://localhost:5000/api/citas', {
+      const res = await fetch(`${API_URL}/citas`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',

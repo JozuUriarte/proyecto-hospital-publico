@@ -1,3 +1,4 @@
+import { API_URL } from '../config';
 import React, { useState, useEffect } from 'react';
 
 // ============================================================
@@ -36,8 +37,8 @@ function ConsultaMedica({ usuario, rol }) {
   try {
     const tokenGuardado = localStorage.getItem('hospital_token');
     const url = rol === 'MEDICO'
-      ? `http://localhost:5000/api/agenda/filtrada/${usuario}`
-      : 'http://localhost:5000/api/agenda';
+      ? `${API_URL}/agenda/filtrada/${usuario}`
+      : `${API_URL}/agenda`;
 
     const res = await fetch(url, {
       headers: { 'Authorization': `Bearer ${tokenGuardado}` }
@@ -62,8 +63,8 @@ function ConsultaMedica({ usuario, rol }) {
   try {
     const tokenGuardado = localStorage.getItem('hospital_token');
     const url = rol === 'ADMINISTRADOR'
-      ? 'http://localhost:5000/api/consultas/historial-global'
-      : `http://localhost:5000/api/consultas/historial-medico/${usuario}`;
+      ? `${API_URL}/consultas/historial-global`
+      : `${API_URL}/consultas/historial-medico/${usuario}`;
 
     const res = await fetch(url, {
       headers: { 'Authorization': `Bearer ${tokenGuardado}` }
@@ -90,7 +91,7 @@ function ConsultaMedica({ usuario, rol }) {
 
     setGuardando(true);
     try {
-      const res = await fetch('http://localhost:5000/api/consultas/registrar', {
+      const res = await fetch(`${API_URL}/consultas/registrar`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

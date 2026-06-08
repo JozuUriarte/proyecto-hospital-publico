@@ -1,3 +1,4 @@
+import { API_URL } from '../config';
 import React, { useState } from 'react';
 
 function GestionUsuarios() {
@@ -33,7 +34,7 @@ const manejarRegistroPersonal = async (e) => {
       // 👇 1. Sacamos el carnet (Token) de la caja fuerte del navegador
       const tokenGuardado = localStorage.getItem('hospital_token');
 
-      const res = await fetch('http://localhost:5000/api/admin/personal', {
+      const res = await fetch(`${API_URL}/admin/personal`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',

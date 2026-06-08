@@ -1,3 +1,4 @@
+import { API_URL } from '../config';
 import React, { useState, useEffect } from 'react';
 
 function Emergencias() {
@@ -17,7 +18,7 @@ function Emergencias() {
       // 🛡️ Sacar carnet
       const tokenGuardado = localStorage.getItem('hospital_token');
       
-      const res = await fetch('http://localhost:5000/api/emergencias/lista', {
+      const res = await fetch(`${API_URL}/emergencias/lista`, {
         headers: { 'Authorization': `Bearer ${tokenGuardado}` } // 👈 Mostrar carnet
       });
       const data = await res.json();
@@ -52,7 +53,7 @@ function Emergencias() {
       // 🛡️ Sacar carnet
       const tokenGuardado = localStorage.getItem('hospital_token');
 
-      const res = await fetch('http://localhost:5000/api/emergencias/registrar', {
+      const res = await fetch(`${API_URL}/emergencias/registrar`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -154,7 +155,7 @@ function Emergencias() {
                             onClick={async () => {
                                 if(confirm(`¿Confirmar el Alta Médica para el paciente: ${c.paciente}?`)) {
                                 try {
-                                    const res = await fetch(`http://localhost:5000/api/emergencias/atender/${c.id_emergencia}`, { 
+                                    const res = await fetch(`${API_URL}/emergencias/atender/${c.id_emergencia}`, { 
                                     method: 'PUT' 
                                     });
                                     if(res.ok) {

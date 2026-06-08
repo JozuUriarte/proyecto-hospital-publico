@@ -1,3 +1,4 @@
+import { API_URL } from '../config';
 import React, { useState, useEffect } from 'react';
 
 // ============================================================
@@ -48,7 +49,7 @@ function Enfermeria({ usuario }) {
   setCargandoCola(true);
   try {
     const tokenGuardado = localStorage.getItem('hospital_token');
-    const res = await fetch('http://localhost:5000/api/enfermeria/cola', {
+    const res = await fetch(`${API_URL}/enfermeria/cola`, {
       headers: { 'Authorization': `Bearer ${tokenGuardado}` }
     });
     const data = await res.json();
@@ -64,7 +65,7 @@ function Enfermeria({ usuario }) {
   const cargarConsultasParaProcedimientos = async () => {
   try {
     const tokenGuardado = localStorage.getItem('hospital_token');
-    const res = await fetch('http://localhost:5000/api/farmacia/pendientes', {
+    const res = await fetch(`${API_URL}/farmacia/pendientes`, {
       headers: { 'Authorization': `Bearer ${tokenGuardado}` }
     });
     const data = await res.json();
@@ -87,7 +88,7 @@ function Enfermeria({ usuario }) {
     try {
       const tokenGuardado = localStorage.getItem('hospital_token'); // 👈 Sacar carnet
       
-      const res = await fetch('http://localhost:5000/api/enfermeria/signos', {
+      const res = await fetch(`${API_URL}/enfermeria/signos`, {
         method:  'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -135,7 +136,7 @@ function Enfermeria({ usuario }) {
     try {
       const tokenGuardado = localStorage.getItem('hospital_token'); // 👈 Sacar carnet
 
-      const res = await fetch('http://localhost:5000/api/enfermeria/procedimientos', {
+      const res = await fetch(`${API_URL}/enfermeria/procedimientos`, {
         method:  'POST',
         headers: { 
           'Content-Type': 'application/json',

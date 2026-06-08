@@ -1,3 +1,4 @@
+import { API_URL } from '../config';
 import React, { useState, useEffect } from 'react';
 import CrudMedicamentos from './CrudMedicamentos';
 
@@ -27,21 +28,21 @@ function Farmacia() {
       const tokenGuardado = localStorage.getItem('hospital_token');
 
       // 1. Alertas de stock (semáforo)
-      const resAlertas = await fetch('http://localhost:5000/api/farmacia/alertas', {
+      const resAlertas = await fetch(`${API_URL}/farmacia/alertas`, {
         headers: { 'Authorization': `Bearer ${tokenGuardado}` }
       });
       const dataAlertas = await resAlertas.json();
       if (resAlertas.ok) setMedicamentos(dataAlertas);
 
       // 2. Historial de despachos
-      const resHistorial = await fetch('http://localhost:5000/api/farmacia/historial', {
+      const resHistorial = await fetch(`${API_URL}/farmacia/historial`, {
         headers: { 'Authorization': `Bearer ${tokenGuardado}` }
       });
       const dataHistorial = await resHistorial.json();
       if (resHistorial.ok) setDespachos(dataHistorial);
 
       // 3. Consultas pendientes (recetas)
-      const resPendientes = await fetch('http://localhost:5000/api/farmacia/pendientes', {
+      const resPendientes = await fetch(`${API_URL}/farmacia/pendientes`, {
         headers: { 'Authorization': `Bearer ${tokenGuardado}` }
       });
       const dataPendientes = await resPendientes.json();
@@ -84,7 +85,7 @@ function Farmacia() {
     try {
       const tokenGuardado = localStorage.getItem('hospital_token');
 
-      const res = await fetch('http://localhost:5000/api/farmacia/despachar', {
+      const res = await fetch(`${API_URL}/farmacia/despachar`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

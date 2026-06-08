@@ -1,3 +1,4 @@
+import { API_URL } from '../config';
 import React, { useState } from 'react';
 
 function KardexPaciente() {
@@ -14,7 +15,7 @@ function KardexPaciente() {
       const tokenGuardado = localStorage.getItem('hospital_token');
 
       // 👇 2. Hacemos la petición GET mostrando el carnet en los headers
-      const res = await fetch(`http://localhost:5000/api/pacientes/kardex/${ciBuscar}`, {
+      const res = await fetch(`${API_URL}/pacientes/kardex/${ciBuscar}`, {
         headers: {
           'Authorization': `Bearer ${tokenGuardado}` // <--- El guardia lo verifica
         }

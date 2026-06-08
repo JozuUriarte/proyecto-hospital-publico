@@ -1,3 +1,4 @@
+import { API_URL } from '../config';
 import React, { useState, useEffect } from 'react';
 
 // ============================================================
@@ -35,7 +36,7 @@ function CrudMedicamentos() {
   setCargando(true);
   try {
     const tokenGuardado = localStorage.getItem('hospital_token');
-    const res = await fetch('http://localhost:5000/api/medicamentos/lista', {
+    const res = await fetch(`${API_URL}/medicamentos/lista`, {
       headers: { 'Authorization': `Bearer ${tokenGuardado}` }
     });
     const data = await res.json();
@@ -55,7 +56,7 @@ function CrudMedicamentos() {
     }
     try {
       const tokenGuardado = localStorage.getItem('hospital_token'); // 🛡️
-      const res = await fetch('http://localhost:5000/api/medicamentos', {
+      const res = await fetch(`${API_URL}/medicamentos`, {
         method:  'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -87,7 +88,7 @@ function CrudMedicamentos() {
     e.preventDefault();
     try {
       const tokenGuardado = localStorage.getItem('hospital_token'); // 🛡️
-      const res = await fetch(`http://localhost:5000/api/medicamentos/editar/${medEditando.id_medicamento}`, {
+      const res = await fetch(`${API_URL}/medicamentos/editar/${medEditando.id_medicamento}`, {
         method:  'PUT',
         headers: { 
           'Content-Type': 'application/json',
@@ -120,7 +121,7 @@ function CrudMedicamentos() {
     }
     try {
       const tokenGuardado = localStorage.getItem('hospital_token'); // 🛡️
-      const res = await fetch(`http://localhost:5000/api/medicamentos/reponer/${medReponiendo.id_medicamento}`, {
+      const res = await fetch(`${API_URL}/medicamentos/reponer/${medReponiendo.id_medicamento}`, {
         method:  'PATCH',
         headers: { 
           'Content-Type': 'application/json',
@@ -144,7 +145,7 @@ function CrudMedicamentos() {
     if (!confirm(`¿Eliminar "${med.nombre_comercial}" del inventario?\nEsta acción no se puede deshacer.`)) return;
     try {
       const tokenGuardado = localStorage.getItem('hospital_token'); // 🛡️
-      const res  = await fetch(`http://localhost:5000/api/medicamentos/${med.id_medicamento}`, { 
+      const res  = await fetch(`${API_URL}/medicamentos/${med.id_medicamento}`, { 
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${tokenGuardado}` } // 🛡️
       });

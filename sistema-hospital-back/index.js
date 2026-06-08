@@ -13,7 +13,10 @@ const JWT_SECRET = 'ClaveUltraSecretaHospital2026';
 // ===========================================================================
 // MIDDLEWARES
 // ===========================================================================
-app.use(cors());
+app.use(cors({
+  origin: '*', // En pruebas está bien, pero para tu defensa es mejor poner la URL de tu frontend: 'https://hospital-frontend.onrender.com'
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH']
+}));
 app.use(express.json());
 app.use(helmet());
 
