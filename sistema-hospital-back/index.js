@@ -2,14 +2,40 @@ const express = require('express');
 const { Pool } = require('pg');
 const cors = require('cors');
 const helmet = require('helmet');
-const rateLimit = require('express-rate-limit');
-const bcrypt = require('bcryptjs');
+const fs = require('fs');
+const path = require('path');
 const jwt = require('jsonwebtoken');
 
 const app = express();
-//const PORT = 5000;
 const JWT_SECRET = 'ClaveUltraSecretaHospital2026';
 
+
+// 1. CONFIGURACIÓN DE CONEXIÓN ÚNICA
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL || 'postgres://postgres:12345@localhost:5432/db_hospital_publico',
+  ssl: process.env.DATABASE_URL ? { rejectUnauthorized: false } : false,
+});
+
+// Comprobación de conexión al arrancar
+pool.connect((err, client, release) => {
+  if (err) {
+    return console.error('❌ Error conectando a PostgreSQL:', err.stack);
+  }
+  console.log('✅ Conectado a la base de datos');
+  release();
+});
+
+// 2. FUNCIÓN PARA CREAR TABLAS (La que usaremos al inicio)
+const runInitScript = async () => {
+  try {
+    const filePath = path.join(__dirname, '..', 'init-scripts', 'backup.sql');
+    const sql = fs.readFileSync(filePath, 'utf8');
+    await pool.query(sql);
+    console.log("¡Tablas creadas exitosamente!");
+  } catch (error) {
+    console.log("Nota: El script ya se ejecutó o las tablas ya existen.");
+  }
+};
 // ===========================================================================
 // MIDDLEWARES
 // ===========================================================================
@@ -62,18 +88,7 @@ const verificarToken = (req, res, next) => {
   //console.log('✅ Conectado a db_hospital_publico');
  // release();
 //});
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL || 'postgres://postgres:12345@localhost:5432/db_hospital_publico',
-  ssl: process.env.DATABASE_URL ? { rejectUnauthorized: false } : false,
-});
 
-pool.connect((err, client, release) => {
-  if (err) {
-    return console.error('❌ Error conectando a PostgreSQL:', err.stack);
-  }
-  console.log('✅ Conectado a la base de datos');
-  release();
-});
 
 
 
@@ -741,6 +756,14 @@ app.post('/api/admin/personal', verificarToken, async (req, res) => {
 //});
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`🚀 Servidor corriendo en el puerto ${PORT}`);
-});
+
+const startServer = async () => {
+    // Primero conectamos a la BD y creamos tablas
+    await runInitScript();
+    // Luego iniciamos el servidor
+    app.listen(PORT, () => {
+        console.log(`🚀 Servidor corriendo en el puerto ${PORT}`);
+    });
+};
+
+startServer();
