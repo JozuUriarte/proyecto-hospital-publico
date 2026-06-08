@@ -18,9 +18,12 @@ function Emergencias() {
       // 🛡️ Sacar carnet
       const tokenGuardado = localStorage.getItem('hospital_token');
       
-      const res = await fetch(`${API_URL}/emergencias/lista`, {
-        headers: { 'Authorization': `Bearer ${tokenGuardado}` } // 👈 Mostrar carnet
-      });
+      // ✅ Corregido — con token:
+        const tokenGuardado = localStorage.getItem('hospital_token');
+        const res = await fetch(`${API_URL}/emergencias/atender/${c.id_emergencia}`, { 
+          method: 'PUT',
+          headers: { 'Authorization': `Bearer ${tokenGuardado}` }
+        });
       const data = await res.json();
       if (res.ok) setCasosEmergencia(data);
     } catch (error) {

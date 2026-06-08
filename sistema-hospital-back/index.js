@@ -5,7 +5,7 @@ const helmet = require('helmet');
 const fs = require('fs');
 const path = require('path');
 const jwt = require('jsonwebtoken');
-
+const bcrypt = require('bcrypt');
 const app = express();
 const JWT_SECRET = 'ClaveUltraSecretaHospital2026';
 
