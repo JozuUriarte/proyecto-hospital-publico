@@ -29,11 +29,16 @@ pool.connect((err, client, release) => {
 const runInitScript = async () => {
   try {
     const filePath = path.join(__dirname, '..', 'init-scripts', 'backup.sql');
-    const sql = fs.readFileSync(filePath, 'utf8');
-    await pool.query(sql);
-    console.log("¡Tablas creadas exitosamente!");
+    if (fs.existsSync(filePath)) {
+      const sql = fs.readFileSync(filePath, 'utf8');
+      await pool.query(sql);
+      console.log("✅ ¡Tablas inicializadas exitosamente!");
+    } else {
+      console.log("❌ Error: No se encontró el archivo backup.sql en " + filePath);
+    }
   } catch (error) {
-    console.log("Nota: El script ya se ejecutó o las tablas ya existen.");
+    // ESTO ES LO QUE CAMBIAMOS: Mostramos el error real en los logs
+    console.error("❌ ERROR CRÍTICO AL CREAR TABLAS:", error.message);
   }
 };
 // ===========================================================================
