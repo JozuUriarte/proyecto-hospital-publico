@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import TicketPaciente from './TicketPaciente.jsx';
+import TicketPaciente from './TicketPaciente.jsx ';
 
 function RegistroPacientes() {
 
