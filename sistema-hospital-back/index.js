@@ -7,7 +7,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
 const app = express();
-const PORT = 5000;
+//const PORT = 5000;
 const JWT_SECRET = 'ClaveUltraSecretaHospital2026';
 
 // ===========================================================================
