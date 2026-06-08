@@ -44,21 +44,35 @@ const verificarToken = (req, res, next) => {
 // ===========================================================================
 // CONEXIÓN A POSTGRESQL
 // ===========================================================================
+//const pool = new Pool({
+  //user: process.env.DB_USER || 'postgres',
+  //host: process.env.DB_HOST || 'localhost',
+  //database: process.env.DB_NAME || 'db_hospital_publico',
+  //password: process.env.DB_PASSWORD || '12345',
+  //port: 5432,
+//});
+
+//pool.connect((err, client, release) => {
+  //if (err) {
+   // return console.error('❌ Error conectando a PostgreSQL:', err.stack);
+  //}
+  //console.log('✅ Conectado a db_hospital_publico');
+ // release();
+//});
 const pool = new Pool({
-  user: process.env.DB_USER || 'postgres',
-  host: process.env.DB_HOST || 'localhost',
-  database: process.env.DB_NAME || 'db_hospital_publico',
-  password: process.env.DB_PASSWORD || '12345',
-  port: 5432,
+  connectionString: process.env.DATABASE_URL || 'postgres://postgres:12345@localhost:5432/db_hospital_publico',
+  ssl: process.env.DATABASE_URL ? { rejectUnauthorized: false } : false,
 });
 
 pool.connect((err, client, release) => {
   if (err) {
     return console.error('❌ Error conectando a PostgreSQL:', err.stack);
   }
-  console.log('✅ Conectado a db_hospital_publico');
+  console.log('✅ Conectado a la base de datos');
   release();
 });
+
+
 
 // ===========================================================================
 // ==================== TODOS LOS ENDPOINTS ====================
@@ -719,6 +733,11 @@ app.post('/api/admin/personal', verificarToken, async (req, res) => {
 // ===========================================================================
 // INICIAR SERVIDOR
 // ===========================================================================
+//app.listen(PORT, () => {
+  //console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
+//});
+
+const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
-  console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
+  console.log(`🚀 Servidor corriendo en el puerto ${PORT}`);
 });
